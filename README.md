@@ -28,7 +28,7 @@ Pick one:
 - **Windows (PowerShell):** appends it to `~/.claude/CLAUDE.md`, and does nothing if it is already there.
 
   ```powershell
-  $f = "$HOME\.claude\CLAUDE.md"; New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null; if (-not (Select-String -Path $f -Pattern 'skyrim-multi-runtime-port' -Quiet -ErrorAction SilentlyContinue)) { Invoke-RestMethod 'https://raw.githubusercontent.com/jturnley/skyrim-multi-runtime-port/main/CLAUDE-snippet.md' | Add-Content -Path $f -Encoding utf8 }
+  $f = "$HOME\.claude\CLAUDE.md"; New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null; if (-not ((Test-Path $f) -and (Select-String -Path $f -Pattern 'skyrim-multi-runtime-port' -Quiet))) { Invoke-RestMethod 'https://raw.githubusercontent.com/jturnley/skyrim-multi-runtime-port/main/CLAUDE-snippet.md' | Add-Content -Path $f -Encoding utf8 }
   ```
 
 - **macOS / Linux:**
