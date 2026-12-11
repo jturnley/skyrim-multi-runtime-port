@@ -7,6 +7,10 @@ exact game version, and installs none on an unsupported version.
 
 Claude surveys the project first and changes nothing until you agree to its plan.
 
+Plugins built on an old, obsolete or custom CommonLib fork are migrated to a current CommonLibSSE-NG first, as their
+own stage: every old API mapped to NG, fields whose layout changed between runtimes moved onto NG's runtime-aware
+accessors, and the migrated DLL checked on its original runtime before the other runtimes are built.
+
 ## Install
 
 **Claude Code:** copy the `skyrim-multi-runtime-port` folder (the one holding `SKILL.md`) into

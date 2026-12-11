@@ -11,6 +11,11 @@ steps (github.com/jturnley/skyrim-multi-runtime-port).
   hard-coded offsets), each with its own version data (`SKSEPlugin_Version` / `SKSEPlugin_Query` for the runtime it
   supports). Every build must compile; if a runtime cannot be built or tested, say so rather than shipping a copy of
   another build.
+- **Old or unusual CommonLib:** if the DLL is not on a current CommonLibSSE-NG, migrate it first as its own stage: pin an
+  NG version that supports every target, map every old API to its NG equivalent, move every direct access to a class
+  whose layout changed between runtimes onto NG's runtime-aware accessors (a clean compile does not prove this), and
+  confirm the migrated DLL still works on its original runtime before building the others. Never invent an ID,
+  offset or struct to fill a gap; report it instead.
 - **Package:** a FOMOD (`fomod/info.xml` + `fomod/ModuleConfig.xml`) with the DLLs in separate folders (for example
   `SE_1.5.97/`, `AE_1.6.1170/`, `GOG_1.6.1179/`, `1.7.x/`) plus the shared files; it installs exactly one DLL to
   `SKSE/Plugins/`.
