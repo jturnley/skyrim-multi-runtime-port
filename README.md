@@ -1,7 +1,7 @@
 # skyrim-multi-runtime-port: a Claude skill
 
 Tells Claude how to make a Skyrim Special Edition mod work on the last build of every runtime branch:
-**SE 1.5.97, AE 1.6.1179 (Steam), GOG 1.6.1179 and the latest 1.7 build**. That means one SKSE DLL per runtime
+**SE 1.5.97, AE 1.6.1170 (Steam), GOG 1.6.1179 and the latest 1.7 build**. That means one SKSE DLL per runtime
 (CommonLibSSE-NG, Address Library IDs, no hard-coded offsets) and a FOMOD that installs exactly one DLL, chosen by
 exact game version, and installs none on an unsupported version.
 
@@ -24,7 +24,8 @@ Open your mod project and ask, for example: *"Port this mod to every Skyrim runt
 
 - The skill has Claude check the current latest 1.7 build and the GOG Address Library situation before starting,
   rather than trusting fixed numbers that go out of date.
-- FOMOD cannot tell Steam from GOG 1.6.1179 (same version number), so if they need separate DLLs the installer asks.
+- Steam's last 1.6 build (1.6.1170) and GOG's (1.6.1179) have different version numbers, so the installer picks the
+  right DLL for each by exact version.
 - Mods with no DLL (plugins, scripts, assets) get only the survey and whatever plugin/script fixes they need.
 
 ## License
