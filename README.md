@@ -15,6 +15,32 @@ Claude surveys the project first and changes nothing until you agree to its plan
 **claude.ai / Claude desktop:** download `skyrim-multi-runtime-port.zip` from the
 [latest release](../../releases/latest), then Settings → Capabilities → Skills → Upload skill and choose it.
 
+## Add the rule to CLAUDE.md (optional)
+
+The skill runs when you ask for a port. To have Claude apply the runtime rule on its own whenever it builds an SKSE
+DLL, add [CLAUDE-snippet.md](CLAUDE-snippet.md) to your `CLAUDE.md`: `~/.claude/CLAUDE.md` for all projects, or
+`CLAUDE.md` in a project's root for that project only. The snippet works with or without the skill installed.
+
+Pick one:
+
+- **Ask Claude:** *"Add the rule from
+  https://raw.githubusercontent.com/jturnley/skyrim-multi-runtime-port/main/CLAUDE-snippet.md to my user CLAUDE.md."*
+- **Windows (PowerShell):** appends it to `~/.claude/CLAUDE.md`, and does nothing if it is already there.
+
+  ```powershell
+  $f = "$HOME\.claude\CLAUDE.md"; New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null; if (-not (Select-String -Path $f -Pattern 'skyrim-multi-runtime-port' -Quiet -ErrorAction SilentlyContinue)) { Invoke-RestMethod 'https://raw.githubusercontent.com/jturnley/skyrim-multi-runtime-port/main/CLAUDE-snippet.md' | Add-Content -Path $f -Encoding utf8 }
+  ```
+
+- **macOS / Linux:**
+
+  ```bash
+  f=~/.claude/CLAUDE.md; mkdir -p ~/.claude; grep -q skyrim-multi-runtime-port "$f" 2>/dev/null || curl -fsSL https://raw.githubusercontent.com/jturnley/skyrim-multi-runtime-port/main/CLAUDE-snippet.md >> "$f"
+  ```
+
+- **By hand:** copy the contents of [CLAUDE-snippet.md](CLAUDE-snippet.md) to the end of your `CLAUDE.md`.
+
+If your `CLAUDE.md` already has a rule about Skyrim runtimes, replace it rather than keeping both.
+
 ## Use
 
 Open your mod project and ask, for example: *"Port this mod to every Skyrim runtime"* or
