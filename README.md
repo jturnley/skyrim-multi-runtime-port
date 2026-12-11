@@ -26,3 +26,7 @@ Open your mod project and ask, for example: *"Port this mod to every Skyrim runt
   rather than trusting fixed numbers that go out of date.
 - FOMOD cannot tell Steam from GOG 1.6.1179 (same version number), so if they need separate DLLs the installer asks.
 - Mods with no DLL (plugins, scripts, assets) get only the survey and whatever plugin/script fixes they need.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
