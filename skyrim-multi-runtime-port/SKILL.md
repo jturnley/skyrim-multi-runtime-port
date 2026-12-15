@@ -1,6 +1,6 @@
 ---
 name: skyrim-multi-runtime-port
-description: Make a Skyrim Special Edition mod project work on the last build of every runtime branch (SE 1.5.97, AE 1.6.1170 on Steam, GOG 1.6.1179, and the latest 1.7 build), with one SKSE DLL per runtime and a FOMOD that installs exactly the right one. Use when asked to port a Skyrim mod or SKSE plugin to SE/AE/GOG/1.7, make it "multi-runtime" or "version independent", add GOG support, or package per-runtime DLLs in a FOMOD.
+description: Make a Skyrim Special Edition mod project work on the last build of every runtime branch (SE 1.5.97, AE 1.6.1170 on Steam, GOG 1.6.1179, and the latest 1.7 build) with one CommonLibSSE-NG SKSE DLL that detects the runtime at load and refuses any version it does not support. Use when asked to port a Skyrim mod or SKSE plugin to SE/AE/GOG/1.7, make it "multi-runtime" or "version independent", add GOG support, or package an SKSE plugin for every runtime.
 ---
 
 # Port a Skyrim mod to the last build of each runtime branch
@@ -65,28 +65,40 @@ another runtime. Do it as its own stage, before any packaging work, and keep the
   a struct, and move each one to the accessor, or prove the field did not move. A clean compile does not prove this.
 - **Entry points and setup:** move to NG's plugin declaration (`SKSEPlugin_Version` data for 1.6+, `SKSEPlugin_Query`
   for 1.5.97, as NG generates them) and NG's `SKSE::Init`, logging, trampoline allocation and messaging setup.
-- **Build:** bring NG in the way its docs recommend (vcpkg or its CMake setup) rather than a copied folder, with one
-  preset or target per runtime.
+- **Build:** bring NG in the way its docs recommend (vcpkg or its CMake setup) rather than a copied folder, with SE and
+  AE support both enabled, so one build serves every runtime.
 - **Local CommonLib changes:** if the old copy was edited (added classes, fixed offsets, extra functions), carry each
   change into the project's own code, not into NG's sources, and list them.
 - **No guessing.** If a call site has no NG equivalent, or a layout change cannot be checked, stop and report it with
   the options (rewrite the feature, drop it on that runtime with a log message, or leave that runtime unsupported).
   Never fill the gap with an invented ID, offset or struct.
-- **Check the migration on its own:** build the migrated DLL for the runtime the mod already supported, and confirm
-  it behaves exactly as before (in game if possible) before building the other runtimes.
+- **Check the migration on its own:** confirm the migrated DLL behaves exactly as before on the runtime the mod already
+  supported (in game if possible) before relying on it for the other runtimes.
 
-## 3. Native SKSE DLL (only if the mod has one)
+## 3. Native SKSE DLL (only if the mod has one): one DLL for every runtime
 
-- **One DLL per runtime**, each from its own build preset or target, with CommonLibSSE-NG and Address Library IDs
-  (SE IDs for 1.5.97, AE IDs for 1.6 and later). No hard-coded offsets.
-- If an ID is missing for a runtime, find it (Address Library databases, published offset mappings) and say how it was
-  found. Never guess an ID or offset.
-- **Version data per build:** for 1.6+ an `SKSEPlugin_Version` with the exact `RuntimeCompatibility` for that runtime;
-  for 1.5.97 an `SKSEPlugin_Query`. Each DLL must refuse to load on any runtime but its own.
-- **Every build must compile.** If a runtime cannot be built or tested, say so. Never ship a renamed copy of another
-  runtime's DLL.
-- A feature that cannot exist on some runtime (an engine function that is not there) is turned off cleanly on that
+- **One DLL**, built once with CommonLibSSE-NG, that works out the runtime when the game starts. Never one build per
+  runtime, and never a renamed copy.
+- **Addresses:** every call site resolves on every runtime through Address Library: `REL::RelocationID(seID, aeID)`
+  (or `REL::VariantID`) with each runtime's own ID looked up, and in-function offsets through `REL::Relocate` /
+  `REL::VariantOffset`. No hard-coded offsets or raw addresses.
+- **GOG and 1.7:** check each call site against GOG 1.6.1179 and the latest 1.7 as well as Steam 1.6.1170. Where an ID or
+  an offset inside a function differs (some do on GOG), branch at runtime on `REL::Module::get().version()` with the
+  verified value. If an ID or offset is missing for a runtime, find it (Address Library databases, published offset
+  mappings, other open-source plugins that hook the same function) and say how it was found. Never guess one.
+- **Class layouts:** every access to a class whose layout differs between runtimes goes through NG's runtime-aware
+  accessors (for example `Actor::GetActorRuntimeData()`), or is shown not to have moved. A clean compile does not
+  prove this.
+- **Exact versions only, enforced by the DLL.** It loads only on the four supported versions. In the 1.6+ version data
+  (`SKSEPlugin_Version`), list exactly the supported 1.6 and 1.7 builds as compatible versions rather than declaring
+  the plugin version-independent, so SKSE itself refuses other builds; check how the pinned NG and SKSE treat the
+  address-library and compatible-version fields before relying on this. `SKSEPlugin_Query` (1.5.97) accepts only
+  1.5.97. As a second guard, `SKSEPlugin_Load` checks the version again and, on anything else, logs one clear line and
+  installs nothing. Never run on the nearest build.
+- **A feature that cannot exist on some runtime** (an engine function that is not there) is turned off cleanly on that
   runtime and logged, never left to crash.
+- **CPU features:** one DLL must run on every supported CPU, so the build targets a plain baseline and picks AVX/AVX2
+  code paths at runtime after checking CPU support.
 
 ## 4. Scripts and plugins
 
@@ -97,35 +109,28 @@ another runtime. Do it as its own stage, before any packaging work, and keep the
   lack unless the mod truly needs it.
 - Leave records, scripts and assets that already work everywhere alone.
 
-## 5. FOMOD package
+## 5. Package
 
-- `fomod/info.xml` and `fomod/ModuleConfig.xml`. Each runtime's DLL in its own folder, for example `SE_1.5.97/`,
-  `AE_1.6.1170/`, `GOG_1.6.1179/`, `1.7.x/`, plus the shared files. The installer puts **exactly one** DLL into
-  `SKSE/Plugins/`.
-- **Exact versions only.** `gameDependency` means "this version or newer" and FOMOD has no "not", so build exact
-  matches from ordered `typeDescriptor` patterns, where the first match wins. For each supported version: first "the
-  next version up or newer" → `NotUsable`, then "this version or newer" → `Required`. End with a default of
-  `NotUsable`. Example: `1.6.1170.1` or newer → NotUsable, before `1.6.1170.0` or newer → Required.
-  Never fall back to the nearest build: on any other version, including versions between the supported ones and
-  anything newer than the newest supported one, install no DLL and tell the user their version is not supported.
-- Steam 1.6.1170 and GOG 1.6.1179 have different version numbers, so the exact-version patterns tell them apart; no
-  store question is needed.
-- Keep a visible version page that shows the detected result. Manual choice of runtime only when the installer cannot
-  read the game version at all.
+- **A plain archive** in the game's Data layout (`SKSE/Plugins/<name>.dll` plus the shared files) is enough: the DLL
+  itself refuses unsupported versions, so the installer needs no version detection.
+- **A FOMOD** (`fomod/info.xml` + `fomod/ModuleConfig.xml`) only when the mod has real install choices (optional
+  parts, presets, patches). It installs the same single DLL for everyone; do not add version-detection pages.
 - Installer text: plain English, whole sentences, no text built from fragments, so it can be translated.
 
 ## 6. Docs
 
 README lists: the supported runtimes with exact versions and store (GOG named separately), what each needs (SKSE
-build, Address Library SE or AE, Backported ESL if relevant), and what happens on an unsupported version.
+build, Address Library SE or AE, Backported ESL if relevant), that one DLL covers them all, and what happens on an
+unsupported version (the DLL does not load and says so in its log).
 
 ## 7. Verify and report
 
-- Every build compiles; each DLL's version data matches the folder it is packaged in.
+- The DLL compiles once with SE and AE support enabled, and its version data lists exactly the supported builds.
 - If CommonLib was migrated: the API map is complete, every class-layout access was moved to an accessor or shown not
   to have moved, every ID was looked up per runtime, and the migrated DLL was checked on its original runtime first.
-- The FOMOD XML validates against the FOMOD schema.
-- The installer picks the right DLL for each supported version and none for an unsupported one: test in a mod
-  manager (MO2 or Vortex) if available; otherwise walk through the pattern logic version by version in writing.
-- Finish with a table: runtime → built? → installer tested? → tested in game? Anything not done is marked not done,
-  never implied.
+- Every call site was checked for each runtime (including GOG and 1.7), with any runtime branch and its source listed.
+- The DLL refuses an unsupported version: test it if a second game install is available; otherwise walk through the
+  version-data and load-check logic version by version in writing.
+- If there is a FOMOD: its XML validates against the FOMOD schema and it was tested in a mod manager (MO2 or Vortex).
+- Finish with a table: runtime → call sites checked? → loads (tested or reasoned)? → tested in game? Anything not done
+  is marked not done, never implied.

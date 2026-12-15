@@ -1,15 +1,15 @@
 # skyrim-multi-runtime-port: a Claude skill
 
 Tells Claude how to make a Skyrim Special Edition mod work on the last build of every runtime branch:
-**SE 1.5.97, AE 1.6.1170 (Steam), GOG 1.6.1179 and the latest 1.7 build**. That means one SKSE DLL per runtime
-(CommonLibSSE-NG, Address Library IDs, no hard-coded offsets) and a FOMOD that installs exactly one DLL, chosen by
-exact game version, and installs none on an unsupported version.
+**SE 1.5.97, AE 1.6.1170 (Steam), GOG 1.6.1179 and the latest 1.7 build**. That means one SKSE DLL for all of them
+(CommonLibSSE-NG, which detects the runtime at load; Address Library IDs checked per runtime; no hard-coded offsets)
+that loads only on those exact versions and refuses any other.
 
 Claude surveys the project first and changes nothing until you agree to its plan.
 
 Plugins built on an old, obsolete or custom CommonLib fork are migrated to a current CommonLibSSE-NG first, as their
 own stage: every old API mapped to NG, fields whose layout changed between runtimes moved onto NG's runtime-aware
-accessors, and the migrated DLL checked on its original runtime before the other runtimes are built.
+accessors, and the migrated DLL checked on its original runtime before it is relied on for the others.
 
 ## Install
 
@@ -54,8 +54,9 @@ Open your mod project and ask, for example: *"Port this mod to every Skyrim runt
 
 - The skill has Claude check the current latest 1.7 build and the GOG Address Library situation before starting,
   rather than trusting fixed numbers that go out of date.
-- Steam's last 1.6 build (1.6.1170) and GOG's (1.6.1179) have different version numbers, so the installer picks the
-  right DLL for each by exact version.
+- Steam's last 1.6 build (1.6.1170) and GOG's (1.6.1179) have different version numbers. The one DLL accepts both, and
+  any call site whose value differs on GOG gets a runtime branch.
+- Packaging is a plain archive; a FOMOD only when the mod has real install choices.
 - Mods with no DLL (plugins, scripts, assets) get only the survey and whatever plugin/script fixes they need.
 
 ## License
